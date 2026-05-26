@@ -1,4 +1,4 @@
-name: CI/CD — lambda-auth
+name: ci-cd
 
 on:
   push:
@@ -16,7 +16,6 @@ env:
 
 jobs:
   test:
-    name: lint + test
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -35,7 +34,6 @@ jobs:
           retention-days: 5
 
   build:
-    name: build
     needs: test
     runs-on: ubuntu-latest
     steps:
@@ -53,7 +51,6 @@ jobs:
           retention-days: 5
 
   deploy:
-    name: sam deploy
     needs: build
     runs-on: ubuntu-latest
     if: github.ref == 'refs/heads/main' && github.event_name == 'push'
@@ -76,8 +73,7 @@ jobs:
       - run: npm ci
       - run: npm run build
       - run: sam build
-      - name: sam deploy
-        run: |
+      - run: |
           sam deploy \
             --stack-name oficina-mecanica-lambda-auth \
             --resolve-s3 \

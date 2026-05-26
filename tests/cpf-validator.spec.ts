@@ -2,7 +2,7 @@ import { isValidCpf, sanitizeCpf } from "../src/services/cpf-validator";
 
 describe("cpf-validator", () => {
   describe("sanitizeCpf", () => {
-    it("remove dots, dashes and spaces", () => {
+    it("remove pontos, traços e espaços", () => {
       expect(sanitizeCpf("123.456.789-09")).toBe("12345678909");
       expect(sanitizeCpf("123 456 789 09")).toBe("12345678909");
     });
