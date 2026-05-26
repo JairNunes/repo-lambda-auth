@@ -1,0 +1,130 @@
+openapi: 3.0.3
+info:
+  title: Oficina Mecânica — Lambda Auth + Notify
+  description: API Gateway expondo Lambdas serverless da Fase 3 FIAP Tech Challenge.
+  version: 1.0.0
+
+servers:
+  - url: https://{apiId}.execute-api.us-east-1.amazonaws.com/{stage}
+    description: API Gateway (AWS)
+    variables:
+      apiId:
+        default: REPLACE_WITH_OUTPUT
+      stage:
+        default: prod
+
+paths:
+  /auth/cpf:
+    post:
+      summary: Autenticação por CPF — retorna JWT
+      operationId: authenticateByCpf
+      tags: [auth]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AuthRequest"
+      responses:
+        "200":
+          description: JWT emitido
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+        "400":
+          description: CPF inválido ou body malformado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "404":
+          description: Cliente não cadastrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "500":
+          description: Erro interno
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+
+  /notify/status-change:
+    post:
+      summary: Publica notificação de mudança de status de OS no SNS
+      operationId: notifyStatusChange
+      tags: [notify]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NotifyEvent"
+      responses:
+        "200":
+          description: Notificação publicada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/NotifyResponse"
+        "400":
+          description: Body inválido ou campos faltando
+        "500":
+          description: Erro ao publicar no SNS
+
+components:
+  schemas:
+    AuthRequest:
+      type: object
+      required: [cpf]
+      properties:
+        cpf:
+          type: string
+          example: "111.444.777-35"
+          description: CPF com ou sem formatação
+    AuthResponse:
+      type: object
+      properties:
+        access_token:
+          type: string
+          example: "eyJhbGciOi..."
+        token_type:
+          type: string
+          example: "Bearer"
+        expires_in:
+          type: integer
+          example: 86400
+    NotifyEvent:
+      type: object
+      required:
+        - serviceOrderId
+        - customerId
+        - customerName
+        - customerEmail
+        - previousStatus
+        - newStatus
+        - vehiclePlate
+      properties:
+        serviceOrderId: { type: string, format: uuid }
+        customerId: { type: string, format: uuid }
+        customerName: { type: string }
+        customerEmail: { type: string, format: email }
+        previousStatus:
+          type: string
+          enum: [Received, InDiagnosis, AwaitingApproval, InExecution, Finalized, Delivered]
+        newStatus:
+          type: string
+          enum: [Received, InDiagnosis, AwaitingApproval, InExecution, Finalized, Delivered]
+        vehiclePlate: { type: string, example: ABC1234 }
+    NotifyResponse:
+      type: object
+      properties:
+        sent: { type: boolean }
+        messageId: { type: string }
+    ApiError:
+      type: object
+      properties:
+        error: { type: string }
+        details: { type: string }

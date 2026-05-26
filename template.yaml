@@ -1,0 +1,127 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: >
+  Lambda Auth (CPF → JWT) + Lambda Notify (status OS → SNS) — FIAP Tech Challenge Fase 3.
+  Provisiona 2 Lambdas, 1 API Gateway HTTP, 1 SNS Topic, e configura ambiente.
+
+Globals:
+  Function:
+    Timeout: 15
+    Runtime: nodejs20.x
+    MemorySize: 256
+    Tracing: Active
+    Environment:
+      Variables:
+        JWT_EXPIRES_IN: "24h"
+        JWT_EXPIRES_SECONDS: "86400"
+        NODE_OPTIONS: "--enable-source-maps"
+
+Parameters:
+  DatabaseUrl:
+    Type: String
+    NoEcho: true
+    Description: Connection URL completo do RDS PostgreSQL
+  JwtSecret:
+    Type: String
+    NoEcho: true
+    Description: Secret usado pra assinar JWTs
+  NotificationEmail:
+    Type: String
+    Description: Email que recebe as notificações de mudança de status
+    Default: alerts@example.com
+  StageName:
+    Type: String
+    Default: prod
+
+Resources:
+  NotificationTopic:
+    Type: AWS::SNS::Topic
+    Properties:
+      TopicName: oficina-mecanica-notifications
+      DisplayName: Oficina Mecânica - Notificações
+
+  NotificationEmailSubscription:
+    Type: AWS::SNS::Subscription
+    Properties:
+      TopicArn: !Ref NotificationTopic
+      Protocol: email
+      Endpoint: !Ref NotificationEmail
+
+  AuthApi:
+    Type: AWS::Serverless::HttpApi
+    Properties:
+      StageName: !Ref StageName
+      CorsConfiguration:
+        AllowOrigins:
+          - "*"
+        AllowMethods:
+          - GET
+          - POST
+          - OPTIONS
+        AllowHeaders:
+          - Content-Type
+          - Authorization
+
+  AuthFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: oficina-mecanica-auth
+      Handler: dist/handlers/auth.handler
+      CodeUri: .
+      Description: Recebe CPF, valida, consulta RDS, emite JWT
+      Environment:
+        Variables:
+          DATABASE_URL: !Ref DatabaseUrl
+          JWT_SECRET: !Ref JwtSecret
+      Events:
+        AuthCpfPost:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref AuthApi
+            Path: /auth/cpf
+            Method: POST
+
+  NotifyFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: oficina-mecanica-notify
+      Handler: dist/handlers/notify.handler
+      CodeUri: .
+      Description: Publica notificação de mudança de status no SNS
+      Environment:
+        Variables:
+          DATABASE_URL: !Ref DatabaseUrl
+          JWT_SECRET: !Ref JwtSecret
+          SNS_TOPIC_ARN: !Ref NotificationTopic
+      Policies:
+        - SNSPublishMessagePolicy:
+            TopicName: !GetAtt NotificationTopic.TopicName
+      Events:
+        NotifyStatusChangePost:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref AuthApi
+            Path: /notify/status-change
+            Method: POST
+
+Outputs:
+  ApiBaseUrl:
+    Description: URL base do API Gateway
+    Value: !Sub "https://${AuthApi}.execute-api.${AWS::Region}.amazonaws.com/${StageName}"
+    Export:
+      Name: oficina-mecanica-api-base-url
+  AuthEndpoint:
+    Description: Endpoint POST /auth/cpf
+    Value: !Sub "https://${AuthApi}.execute-api.${AWS::Region}.amazonaws.com/${StageName}/auth/cpf"
+  NotifyEndpoint:
+    Description: Endpoint POST /notify/status-change
+    Value: !Sub "https://${AuthApi}.execute-api.${AWS::Region}.amazonaws.com/${StageName}/notify/status-change"
+  NotificationTopicArn:
+    Description: ARN do SNS Topic — exporta pra app principal poder publicar diretamente se preferir
+    Value: !Ref NotificationTopic
+    Export:
+      Name: oficina-mecanica-notification-topic-arn
+  AuthFunctionArn:
+    Value: !GetAtt AuthFunction.Arn
+  NotifyFunctionArn:
+    Value: !GetAtt NotifyFunction.Arn
