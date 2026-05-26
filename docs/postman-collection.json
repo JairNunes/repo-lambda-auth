@@ -1,0 +1,66 @@
+{
+  "info": {
+    "name": "Oficina Mecanica - Lambda Auth + Notify",
+    "description": "Endpoints da Fase 3 expostos via API Gateway (AWS).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "https://<api-id>.execute-api.us-east-1.amazonaws.com/prod",
+      "description": "Output ApiBaseUrl do SAM stack"
+    }
+  ],
+  "item": [
+    {
+      "name": "POST /auth/cpf - happy path",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": { "raw": "{{baseUrl}}/auth/cpf", "host": ["{{baseUrl}}"], "path": ["auth", "cpf"] },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"cpf\": \"111.444.777-35\"\n}"
+        }
+      },
+      "response": [
+        {
+          "name": "200 OK",
+          "status": "OK",
+          "code": 200,
+          "body": "{\n  \"access_token\": \"eyJhbGciOi...\",\n  \"token_type\": \"Bearer\",\n  \"expires_in\": 86400\n}"
+        }
+      ]
+    },
+    {
+      "name": "POST /auth/cpf - CPF invalido",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": { "raw": "{{baseUrl}}/auth/cpf", "host": ["{{baseUrl}}"], "path": ["auth", "cpf"] },
+        "body": { "mode": "raw", "raw": "{ \"cpf\": \"11111111111\" }" }
+      }
+    },
+    {
+      "name": "POST /auth/cpf - cliente nao cadastrado",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": { "raw": "{{baseUrl}}/auth/cpf", "host": ["{{baseUrl}}"], "path": ["auth", "cpf"] },
+        "body": { "mode": "raw", "raw": "{ \"cpf\": \"00011122233\" }" }
+      }
+    },
+    {
+      "name": "POST /notify/status-change",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": { "raw": "{{baseUrl}}/notify/status-change", "host": ["{{baseUrl}}"], "path": ["notify", "status-change"] },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"serviceOrderId\": \"os-uuid\",\n  \"customerId\": \"c-uuid\",\n  \"customerName\": \"Joao Silva\",\n  \"customerEmail\": \"joao@example.com\",\n  \"previousStatus\": \"InExecution\",\n  \"newStatus\": \"Finalized\",\n  \"vehiclePlate\": \"ABC1234\"\n}"
+        }
+      }
+    }
+  ]
+}

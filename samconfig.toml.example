@@ -1,0 +1,10 @@
+version = 0.1
+
+[default.deploy.parameters]
+stack_name = "oficina-mecanica-lambda-auth"
+region = "us-east-1"
+confirm_changeset = false
+capabilities = "CAPABILITY_IAM"
+parameter_overrides = "DatabaseUrl=\"postgresql://USER:PASS@HOST:5432/oficina?schema=public\" JwtSecret=\"REPLACE_ME_32_CHARS\" NotificationEmail=\"jairnunes3@gmail.com\""
+resolve_s3 = true
+disable_rollback = false
