@@ -1,25 +1,25 @@
 # repo-lambda-auth
 
-Duas AWS Lambdas serverless do projeto Oficina Mecânica (Fase 3, FIAP 13SOAT — Grupo 72):
+Duas Lambdas serverless da Oficina Mecânica (Fase 3, FIAP 13SOAT — Grupo 72).
 
-1. **Lambda Auth** — `POST /auth/cpf` — recebe CPF, valida, consulta RDS, emite JWT
-2. **Lambda Notify** — `POST /notify/status-change` — publica notificação no SNS quando OS muda de status
+- **Lambda Auth** — `POST /auth/cpf`. Recebe CPF, valida, consulta o RDS e devolve JWT.
+- **Lambda Notify** — `POST /notify/status-change`. Publica notificação no SNS quando uma OS muda de status.
 
-Ambas expostas via **AWS API Gateway HTTP API**, provisionado pelo SAM template deste repo.
+As duas ficam expostas pelo AWS API Gateway HTTP API, provisionado pelo SAM template deste repo.
 
 ## Stack
 
 - Node.js 20 + TypeScript 5
-- AWS Lambda + API Gateway (via SAM)
-- AWS SDK v3 (SNS client)
-- `pg` (PostgreSQL driver) — query direta no RDS, sem ORM
-- `jsonwebtoken` — emissão e verificação de JWT
-- Jest — testes unitários (coverage threshold 80%)
-- GitHub Actions — CI/CD com deploy automático
+- AWS Lambda + API Gateway via SAM
+- AWS SDK v3 (SNS)
+- `pg` pra query direta no RDS, sem ORM
+- `jsonwebtoken`
+- Jest com threshold 80%
+- GitHub Actions
 
 ## Endpoints
 
-### `POST /auth/cpf`
+### POST /auth/cpf
 
 ```http
 POST /auth/cpf
@@ -28,7 +28,6 @@ Content-Type: application/json
 { "cpf": "111.444.777-35" }
 ```
 
-**200 OK**
 ```json
 {
   "access_token": "eyJhbGciOi...",
@@ -37,9 +36,9 @@ Content-Type: application/json
 }
 ```
 
-**400** CPF inválido · **404** cliente não cadastrado · **500** erro interno
+400 quando o CPF é inválido, 404 quando o cliente não existe no banco, 500 em erro interno.
 
-### `POST /notify/status-change`
+### POST /notify/status-change
 
 ```http
 POST /notify/status-change
@@ -56,30 +55,29 @@ Content-Type: application/json
 }
 ```
 
-**200 OK** → `{ "sent": true, "messageId": "..." }`
+Retorna `{ "sent": true, "messageId": "..." }`.
 
-Coleção Postman: [docs/postman-collection.json](docs/postman-collection.json)
-Spec OpenAPI: [docs/openapi.yaml](docs/openapi.yaml)
+Coleção Postman em `docs/postman-collection.json`. Spec OpenAPI em `docs/openapi.yaml`.
 
 ## Estrutura
 
 ```
 src/
 ├── handlers/
-│   ├── auth.ts          → entry point Lambda Auth
-│   └── notify.ts        → entry point Lambda Notify
+│   ├── auth.ts        Lambda Auth
+│   └── notify.ts      Lambda Notify
 ├── services/
-│   ├── cpf-validator.ts → validação de dígitos verificadores
-│   ├── customer-lookup.ts → SELECT na tabela Customer do RDS
-│   ├── jwt-issuer.ts    → jsonwebtoken.sign/verify
-│   └── notification.ts  → SNSClient.publish
-├── config/env.ts        → loader de env vars
-└── types/index.ts       → contracts compartilhados
-tests/                   → spec files (Jest)
-template.yaml            → SAM template (2 Lambdas + API Gateway + SNS)
+│   ├── cpf-validator.ts
+│   ├── customer-lookup.ts
+│   ├── jwt-issuer.ts
+│   └── notification.ts
+├── config/env.ts
+└── types/index.ts
+tests/
+template.yaml          SAM (2 Lambdas + API Gateway + SNS)
 ```
 
-## Como rodar local
+## Rodando local
 
 ```bash
 npm install
@@ -91,69 +89,55 @@ npm run test:coverage
 ## Deploy via SAM
 
 ```bash
-# 1. Copiar samconfig.toml.example → samconfig.toml e preencher
 cp samconfig.toml.example samconfig.toml
+# preencher parameter_overrides
 
-# 2. Build
 npm run build
 sam build
-
-# 3. Deploy (parâmetros via samconfig.toml)
 sam deploy
 
-# 4. Pegar URL
 aws cloudformation describe-stacks --stack-name oficina-mecanica-lambda-auth \
   --query "Stacks[0].Outputs"
 ```
 
 ## Deploy via GitHub Actions
 
-Push em `main` → workflow `CI/CD — lambda-auth` → test → build → `sam deploy` automático.
+Push em `main` dispara `test` → `build` → `sam deploy`.
 
-**Secrets necessários** (configurar em Settings → Secrets):
+Secrets: `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `DATABASE_URL`, `JWT_SECRET`, `NOTIFICATION_EMAIL`.
 
-- `AWS_ACCESS_KEY_ID`
-- `AWS_SECRET_ACCESS_KEY`
-- `DATABASE_URL` — connection URL completa do RDS (vem do `repo-infra-db`)
-- `JWT_SECRET` — chave de assinatura (32+ chars random)
-- `NOTIFICATION_EMAIL` — email que recebe as notificações via SNS
+## Custos
 
-## Custos estimados
-
-- Lambda free tier: 1M requests + 400.000 GB-s/mês — **suficiente pro projeto**
-- API Gateway free tier: 1M chamadas/mês — **suficiente**
-- SNS free tier: 1M publicações/mês — **suficiente**
-- Total estimado: **US$0/mês** (dentro do free tier)
+Lambda, API Gateway e SNS ficam dentro do free tier (1M req/mês cada um). Custo estimado: US$0/mês.
 
 ## Pré-requisito
 
-- `repo-infra-db` provisionado primeiro (precisa do endpoint e da DATABASE_URL)
-- Tabela `Customer` deve ter os clientes cadastrados (popular via migration do `repo-app`)
+`repo-infra-db` provisionado primeiro (precisa do `DATABASE_URL`). A tabela `Customer` precisa estar populada com pelo menos um cliente pra Lambda Auth conseguir autenticar.
 
-## Diagrama de sequência (Auth CPF)
+## Sequência da Lambda Auth
 
 ```mermaid
 sequenceDiagram
     participant C as Cliente
     participant GW as API Gateway
     participant L as Lambda Auth
-    participant DB as RDS PostgreSQL
+    participant DB as RDS
 
     C->>GW: POST /auth/cpf { cpf }
     GW->>L: Invoke
-    L->>L: isValidCpf(cpf)
-    alt CPF inválido
-        L-->>GW: 400 { error: "CPF inválido" }
+    L->>L: isValidCpf
+    alt inválido
+        L-->>GW: 400
     end
-    L->>DB: SELECT * FROM "Customer" WHERE document = $1
+    L->>DB: SELECT FROM "Customer" WHERE document = $1
     alt não encontrado
-        L-->>GW: 404 { error: "Cliente não cadastrado" }
+        L-->>GW: 404
     end
-    L->>L: issueJwt({ sub, cpf, type: "customer" })
+    L->>L: jwt.sign({ sub, cpf, type: "customer" })
     L-->>GW: 200 { access_token, token_type, expires_in }
     GW-->>C: 200
 ```
 
 ## Branch protection
 
-`main` protegida: PR obrigatório, status checks (`test`, `build`), sem commits diretos.
+`main` protegida — PR obrigatório, status checks `test` e `build`, sem commit direto.

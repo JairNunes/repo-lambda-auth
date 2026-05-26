@@ -1,7 +1,7 @@
 {
   "name": "oficina-mecanica-lambda-auth",
   "version": "1.0.0",
-  "description": "Lambda Auth (CPF → JWT) + Lambda Notify (status OS → SNS) — FIAP Tech Challenge Fase 3",
+  "private": true,
   "main": "dist/handlers/auth.js",
   "scripts": {
     "build": "tsc",
