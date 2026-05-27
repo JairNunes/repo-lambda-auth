@@ -7,6 +7,16 @@ Duas Lambdas serverless da Oficina Mecânica (Fase 3, FIAP 13SOAT — Grupo 72).
 
 As duas ficam expostas pelo AWS API Gateway HTTP API, provisionado pelo SAM template deste repo.
 
+## Arquitetura
+
+![Componentes](https://raw.githubusercontent.com/JairNunes/repo-app/main/diagrams/01-componentes.png)
+
+Esse repo entrega os blocos `AWS API Gateway HTTP API`, `Lambda Auth`, `Lambda Notify`, `SNS Topic` e o `Email Subscription` no diagrama acima. Sequência da autenticação por CPF:
+
+![Sequência Auth CPF](https://raw.githubusercontent.com/JairNunes/repo-app/main/diagrams/02-sequencia-auth-cpf.png)
+
+Fontes editáveis (drawio): https://github.com/JairNunes/repo-app/tree/main/diagrams
+
 ## Stack
 
 - Node.js 20 + TypeScript 5
