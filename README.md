@@ -1,6 +1,6 @@
 # repo-lambda-auth
 
-Duas Lambdas serverless da Oficina Mecânica (Fase 3, FIAP 13SOAT — Grupo 72).
+Duas Lambdas serverless da Oficina Mecânica (Fase 3, FIAP 13SOAT — Grupo 75).
 
 - **Lambda Auth** — `POST /auth/cpf`. Recebe CPF, valida, consulta o RDS e devolve JWT.
 - **Lambda Notify** — `POST /notify/status-change`. Publica notificação no SNS quando uma OS muda de status.
