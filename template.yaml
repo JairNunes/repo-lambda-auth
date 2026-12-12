@@ -23,7 +23,7 @@ Parameters:
     NoEcho: true
   NotificationEmail:
     Type: String
-    Default: jairnunes3@gmail.com
+    Default: alerts@example.com
   StageName:
     Type: String
     Default: prod
