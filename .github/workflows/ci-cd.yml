@@ -6,6 +6,11 @@ on:
   pull_request:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      deploy:
+        description: "Deploy the stack to AWS with SAM (needs AWS credentials in repository secrets)"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -50,10 +55,12 @@ jobs:
           path: dist/
           retention-days: 5
 
+  # Manual only: the AWS environment is not kept running, so nothing is
+  # deployed on push. Start the workflow by hand with deploy=true.
   deploy:
     needs: build
     runs-on: ubuntu-latest
-    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    if: github.event_name == 'workflow_dispatch' && inputs.deploy
     environment:
       name: production
     steps:
